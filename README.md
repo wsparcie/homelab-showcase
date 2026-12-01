@@ -27,6 +27,9 @@ names here are placeholders.
   tunnel connector in its own container, a hypervisor firewall that assumes it is compromised, a login at the edge for
   admin paths only, the visitor's real address through every proxy, and the checklist an app passes before it goes
   online.
+- [`docs/e2e-agent.md`](docs/e2e-agent.md): a weekly browser agent driven by an LLM that explores the published apps like a
+  first-time visitor and reports what looks broken. It runs in throwaway containers on two Docker networks, one of them
+  limited to Cloudflare's ranges and the gateway, with disposable test accounts and a budget-capped key.
 - [`docs/ad-lab.md`](docs/ad-lab.md): an isolated Active Directory domain that a Kali VM attacks, with Sysmon, audit
   policy and custom Wazuh rules for Kerberoasting, AS-REP roasting, DCSync, pass-the-hash and privileged group changes.
 
@@ -48,7 +51,7 @@ flowchart LR
   subgraph PVE["Proxmox VE host · 2× Xeon, ~96 GB RAM, ZFS (SSD mirror + HDD RAIDZ2)"]
     direction TB
     subgraph SVC["VLAN Servers"]
-      D[Docker host LXC<br/>~75 containers: media, cloud,<br/>docs, reverse proxy]
+      D[Docker host LXC<br/>~85 containers: media, cloud,<br/>docs, reverse proxy]
       PAAS[Coolify LXC<br/>side-project apps]
       DNS[DNS LXC<br/>AdGuard Home, Tailscale]
       TUN[Tunnel LXC<br/>cloudflared, default-drop firewall]
@@ -57,8 +60,8 @@ flowchart LR
       VW[Vault LXC<br/>Vaultwarden]
       MON[Monitoring LXC<br/>Prometheus · Grafana · Loki]
       GW[LLM gateway LXC<br/>LiteLLM + Postgres]
-      AG[Agent VM<br/>Hermes agent + Aider loop]
-      CI[CI runner VM<br/>Gitea Actions, no LAN]
+      AG[Agent VM<br/>Hermes agent + Aider loop<br/>isolated e2e browser agent]
+      CI[CI runner VM<br/>Gitea Actions, no LAN<br/>Playwright e2e tests]
       AI[AI VM<br/>Ollama + Open WebUI]
       HA[Home Assistant VM]
       SIEM[Wazuh SIEM VM]
@@ -82,6 +85,8 @@ flowchart LR
   AI -->|virtual key| GW
   D -->|IDE key, coding workspaces| GW
   CI -->|checkout| GIT
+  CI -.->|e2e tests, public URLs| ISP
+  AG -.->|e2e agent, Cloudflare ranges only| ISP
   GW -->|cloud APIs| ISP
   GW -->|local models| AI
   GW -->|MCP, bearer| MON
@@ -114,13 +119,14 @@ reach the internet through an outbound-only tunnel in its own container, so the 
 | [`config-export/`](config-export) | Nightly export: collector, redaction, secret scanner, systemd timer |
 | [`monitoring/`](monitoring) | App health probes (blackbox modules, targets, alert rule), watchdog for the dead-man's switch, read-only Loki proxy, hookscript for the IDS capture NIC |
 | [`backup/`](backup) | Daily off-site backup of the important data from atomic ZFS snapshots, with a metric and healthchecks pings |
+| [`e2e-agent/`](e2e-agent) | Firewall for the two agent networks, run script, systemd units, Cloudflare range list |
 | [`updates/`](updates) | Image pinning, registry digest check, weekly update report, helper to update one service |
 
 ## Stack
 
 Proxmox VE (LXC + KVM, ZFS) · MikroTik RouterOS (VLANs, WireGuard, port mirror) · Docker / Portainer · Nginx Proxy Manager ·
 Prometheus · Grafana · Loki · Alloy · Wazuh · Suricata · Zeek · LiteLLM · Ollama · Open WebUI · Hermes Agent · Aider ·
-Cloudflare Tunnel and Access · Gitea · Gitea Actions · Coder · code-server · opencode · Playwright MCP · Mailpit · SearXNG · gitleaks · Home Assistant · Frigate · UrBackup · restic (off-site) · healthchecks.io
+Cloudflare Tunnel and Access · Gitea · Gitea Actions · Coder · code-server · opencode · Playwright · Playwright MCP · Stagehand · Mailpit · SearXNG · gitleaks · Home Assistant · Frigate · UrBackup · restic (off-site) · healthchecks.io
 
 ## License
 

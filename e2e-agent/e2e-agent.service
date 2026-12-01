@@ -1,0 +1,12 @@
+[Unit]
+Description=Exploratory e2e agent (Stagehand + DeepSeek) against the live apps
+After=docker.service e2e-agent-firewall.service
+Requires=docker.service e2e-agent-firewall.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/e2e-agent/agent.env
+ExecStart=/usr/local/sbin/run-e2e-agent.sh
+TimeoutStartSec=45min
+Nice=10
+IOSchedulingClass=idle

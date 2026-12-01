@@ -1,0 +1,13 @@
+[Unit]
+Description=Egress policy for the e2e agent container
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/e2e-agent-firewall.sh
+
+[Install]
+WantedBy=docker.service multi-user.target
