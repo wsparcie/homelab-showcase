@@ -1,5 +1,32 @@
 # An exploratory test agent for the published apps
 
+```mermaid
+flowchart TD
+  subgraph AGENT_VM["Agent VM"]
+    direction TB
+    TIMER["systemd timer<br/>weekly"]
+    SRC["agent source<br/>(copied from workstation)"]
+    subgraph INSTALL["install container<br/>(network: DNS + registry + internet)"]
+      NPM["npm ci"]
+    end
+    subgraph RUN["one container per app<br/>(network: DNS + gateway + Cloudflare IPs only)"]
+      direction LR
+      STAGEHAND["Playwright + Stagehand<br/>LLM-driven browser"]
+      REPORT["findings report"]
+      STAGEHAND --> REPORT
+    end
+    TIMER --> SRC --> INSTALL --> RUN
+  end
+
+  GW["LLM gateway<br/>(LAN)"]
+  CF((Cloudflare<br/>published apps))
+  HC((healthchecks.io))
+
+  STAGEHAND -->|"model calls<br/>budget-capped key"| GW
+  STAGEHAND -->|"TCP 80/443<br/>CF IPs only"| CF
+  TIMER -->|start + finish ping| HC
+```
+
 The side projects I publish are tested twice. A normal Playwright suite runs on the CI runner and checks the things I
 know about: the landing page loads, the admin paths sit behind the login at the edge, a test user can sign in and see
 their data. The second half is an agent: a browser driven by an LLM that opens each app the way a first-time visitor

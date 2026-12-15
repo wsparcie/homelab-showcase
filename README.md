@@ -106,6 +106,40 @@ and its own configuration is pulled back into the lab every week. There are sepa
 traffic between them. Remote access is over WireGuard, and the VPN port is the only thing forwarded from outside. The few apps I publish
 reach the internet through an outbound-only tunnel in its own container, so the router still forwards nothing for them.
 
+## Storage and backup layers
+
+```mermaid
+flowchart LR
+  subgraph PVE["Proxmox host"]
+    direction TB
+    subgraph SSD["rpool · SSD mirror · ~440 GB"]
+      direction TB
+      SANOID["sanoid<br/>hourly 24h · daily keep=7<br/>alert at 85% full"]
+      DS1["rpool/data/100 · Docker host"]
+      DS2["rpool/data/210 · Coolify"]
+      DS3["rpool/data/300 · Gitea · Vault · AI"]
+      DS4["rpool/data/900 · Kali VM · daily keep=1"]
+    end
+    subgraph HDD["hdd-pool · RAIDZ2 · ~8 TB"]
+      SYNCOID["syncoid replica<br/>nightly 03:30"]
+      VZDUMP["vzdump archives<br/>daily · keep-last=3"]
+    end
+    subgraph CRIT["Critical off-site (daily 05:30)"]
+      direction LR
+      SNAP2[zfs snapshot] --> PGDUMP[pg_dump] --> RESTIC[restic]
+    end
+    PRUNE["docker prune<br/>weekly · images + volumes"]
+  end
+
+  OFFSITE["Second site<br/>encrypted restic repo<br/>14d · 8w · 6m"]
+
+  SANOID ==>|replicate snapshot tree| SYNCOID
+  SANOID -.->|snapshot paths| RESTIC
+  RESTIC -->|WireGuard| OFFSITE
+  VZDUMP -.->|local dump| HDD
+  PRUNE -.->|recover SSD space| SSD
+```
+
 ## Repository layout
 
 | Path | Contents |

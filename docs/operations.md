@@ -4,8 +4,14 @@
 flowchart LR
   subgraph PVE["Proxmox host"]
     direction TB
-    ZFS["ZFS snapshots<br/>hourly + daily"]
+    subgraph SSD["rpool · SSD mirror"]
+      ZFS["sanoid snapshots<br/>hourly + daily<br/>alert at 85% full"]
+    end
+    subgraph HDD["hdd-pool · RAIDZ2"]
+      SYNC["syncoid replica<br/>nightly 03:30"]
+    end
     VZDUMP["vzdump<br/>daily · keep-last=3"]
+    PRUNE["docker prune<br/>weekly · Mon 00:00"]
     subgraph MON["Monitoring LXC"]
       PROM[Prometheus]
       BB[blackbox exporter<br/>health probes]
@@ -27,7 +33,9 @@ flowchart LR
   WD -->|any check fails → /fail| HC
   RESTIC -->|encrypted over WireGuard| OFFSITE
   ZFS -.->|snapshot paths| RESTIC
+  ZFS ==>|replicate| SYNC
   VZDUMP -.->|local dump, auto-rotate| PVE
+  PRUNE -.->|free dangling images| PVE
 ```
 
 The services themselves worked. What I was missing was knowing when something quietly stops working, a backup recent
@@ -161,7 +169,7 @@ What I do now:
 - The lab's clean-state snapshots and the pool's other deliberate ones are never touched. A search-and-destroy over
   "old" snapshots would have taken them too.
 
-An alert at 80% turned out to be exactly the right warning level: early enough to act, late enough not to nag.
+An alert at 80% turned out to be exactly the right warning level, but the threshold is now 85%: the early warning was set when the pool was younger and quieter. Three things keep it there now: a weekly timer that prunes build cache, dangling images, and dangling volumes across all Docker hosts (the deploy platform skips volume prune to protect live data); the daily snapshotted guest with the highest churn capped at one daily snapshot instead of two; and a nightly syncoid run that replicates the whole snapshot tree to the HDD pool, so the snapshots that matter are there before the SSD pool fills and they have to be pruned.
 
 ## Moving the vault and the git server out of the big container
 
