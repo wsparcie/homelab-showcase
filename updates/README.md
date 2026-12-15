@@ -13,3 +13,9 @@ Write-up: [`docs/operations.md`](../docs/operations.md#pinned-images-and-an-upda
 How I update: pick updates that are at least two weeks old, read the release notes, run `update-service.py`, check the
 app's health probe and write it down in the changelog. To roll back, put the previous digest back in the compose file
 and run `docker compose up -d <service>`.
+
+## Weekly reports
+
+The weekly check runs every Monday at 09:00 and publishes the result here automatically.
+
+Latest report: [2026-12-15](updates/reports/2026-12-15.md)
