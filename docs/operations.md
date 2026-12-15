@@ -120,8 +120,14 @@ What I do now:
 - Look at `usedbysnapshots` per dataset before blaming the guest: `zfs list -o name,used,usedbysnapshots,usedbydataset`.
 - For a container that churns, keep two daily snapshots instead of more, and rely on the nightly full backup for
   anything older. Before destroying the snapshots I check that today's backup exists on the backup storage.
-- A weekly timer prunes build cache older than three days and images unused for a week, so the next snapshot doesn't
-  pin a fresh pile.
+- A weekly timer prunes build cache older than a week, dangling images, and dangling volumes. The volume step matters
+  on the dev-workspace host: each deleted workspace leaves its home directory behind as an unnamed volume, and those
+  accumulate silently until they fill the pool. The deploy platform host skips volume prune because the platform manages
+  its own volumes and would lose live data.
+- `journald` on the hypervisor and every container is capped at 200 MB with a four-week retention. Without the cap,
+  the Docker host's journal alone grew to 560 MB between reboots.
+- Proxmox `vzdump.conf` sets `prune-backups: keep-last=3`, so local dump storage rotates automatically after each
+  backup run.
 - The lab's clean-state snapshots and the pool's other deliberate ones are never touched. A search-and-destroy over
   "old" snapshots would have taken them too.
 

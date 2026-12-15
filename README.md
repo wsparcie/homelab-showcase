@@ -51,7 +51,7 @@ flowchart LR
   subgraph PVE["Proxmox VE host · 2× Xeon, ~96 GB RAM, ZFS (SSD mirror + HDD RAIDZ2)"]
     direction TB
     subgraph SVC["VLAN Servers"]
-      D[Docker host LXC<br/>~85 containers: media, cloud,<br/>docs, reverse proxy]
+      D[Docker host LXC<br/>~125 containers across 4 hosts:<br/>media, cloud, monitoring, AI]
       PAAS[Coolify LXC<br/>side-project apps]
       DNS[DNS LXC<br/>AdGuard Home, Tailscale]
       TUN[Tunnel LXC<br/>cloudflared, default-drop firewall]
