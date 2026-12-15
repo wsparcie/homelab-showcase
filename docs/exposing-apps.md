@@ -1,5 +1,31 @@
 # Publishing apps without opening a port
 
+```mermaid
+flowchart LR
+  USER((visitor))
+  CF["Cloudflare edge<br/>CDN · Access · WAF"]
+  TUN["cloudflared connector<br/>(own LXC · default-drop firewall)"]
+  APP["App host<br/>Coolify LXC"]
+
+  USER -->|HTTPS| CF
+  CF -->|admin paths: Access login| CF
+  CF <-->|outbound tunnel<br/>connector opened this| TUN
+  TUN -->|one rule per app port only| APP
+
+  subgraph FW["Hypervisor firewall on the tunnel LXC"]
+    direction TB
+    OUT1[allow: DNS · SIEM agent port]
+    OUT2["allow: published app ports only<br/>(one rule each)"]
+    OUT3[drop: all other RFC 1918]
+    OUT4[allow: internet]
+  end
+
+  subgraph CHAIN["Real-IP chain"]
+    direction LR
+    C1["CF-Connecting-IP<br/>(CDN adds)"] --> C2["nginx rewrites XFF<br/>(trusted src only)"] --> C3["backend: trust proxy 1"]
+  end
+```
+
 Until recently the only thing forwarded from the internet to my router was the VPN port. That was fine for my own
 use, but I also run a few side projects I want to show to other people, and they are real apps with real logins, not
 demos. I wanted them reachable by name from anywhere without forwarding a port, and without making the rest of the

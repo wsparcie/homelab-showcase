@@ -1,5 +1,35 @@
 # Hardening an autonomous agent
 
+```mermaid
+flowchart TB
+  subgraph VM["Agent VM (unprivileged service account · no sudo)"]
+    direction TB
+    subgraph SD["systemd unit (hardening.conf)"]
+      AGENT[Hermes Agent process<br/>agent UID]
+      NFT["nftables egress allowlist<br/>(match skuid = agent)"]
+    end
+    RO["ReadOnlyPaths:<br/>config · code · skills · secrets"]
+  end
+
+  subgraph PVE_FW["Proxmox hypervisor firewall"]
+    DROP[drop all outgoing RFC 1918<br/>by default]
+  end
+
+  GW[LiteLLM gateway<br/>virtual key · budget]
+  GIT[Gitea<br/>push branches · no main]
+  PROM[Prometheus<br/>read-only]
+  LOKI[Loki proxy<br/>read-only]
+  SIEM[Wazuh proxy<br/>read-only _search]
+  PVX[Proxmox API<br/>PVEAuditor token · 403 on writes]
+
+  AGENT -->|allowed by nftables| GW & GIT & PROM & LOKI & SIEM & PVX
+  AGENT -.->|blocked: internet · rest of LAN| X[ ]
+  AGENT -->|reads| RO
+  AGENT -.->|write blocked by systemd| RO
+
+  style X fill:none,stroke:none
+```
+
 The lab runs an autonomous agent (Hermes Agent). It can run shell commands, read the state of the infrastructure and open
 pull requests. I want it to be useful for diagnostics and small code changes, and unable to break anything even if
 someone manipulates it through prompt injection in a repository, an issue or a log line.

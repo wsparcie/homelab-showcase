@@ -1,5 +1,38 @@
 # Network security monitoring
 
+```mermaid
+flowchart LR
+  ISP((internet))
+  R[MikroTik router<br/>VLANs · WireGuard · firewall]
+  SW[MikroTik switch<br/>10 Gb trunk]
+  PVE[Proxmox host]
+
+  ISP --> R
+  R ==10G trunk==> SW
+  SW ==10G==> PVE
+  SW -.->|port mirror 1G<br/>both directions of trunk| MIR_NIC
+
+  subgraph PVE
+    MIR_NIC[capture NIC<br/>no IP · ageing 0]
+    subgraph IDS["IDS VM"]
+      direction TB
+      SUR[Suricata<br/>signature alerts → EVE JSON]
+      ZEK[Zeek<br/>conn + protocol metadata]
+    end
+    subgraph SIEM["Wazuh SIEM VM"]
+      IDX[Wazuh indexer]
+      DASH[Wazuh dashboard]
+    end
+    MON[Monitoring LXC<br/>Prometheus · Grafana · Loki]
+  end
+
+  MIR_NIC -->|AF_PACKET socket| SUR & ZEK
+  SUR -->|EVE via Wazuh agent| IDX
+  ZEK -->|conn.log / http.log| MON
+  IDX --> DASH
+  IDX -->|read-only search proxy| MON
+```
+
 ## Segmentation
 
 | VLAN | Purpose | Policy |

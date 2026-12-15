@@ -1,5 +1,42 @@
 # Workspaces where a coding agent runs the whole app
 
+```mermaid
+flowchart TB
+  subgraph WS["Coder workspace (Docker bridge · isolated subnet)"]
+    direction TB
+    AGENT["opencode / aider<br/>agent process"]
+    APP[App under development]
+    subgraph DEV["Dev services (internal network only)"]
+      PG[Postgres 17]
+      RD[Redis 7]
+      MP[Mailpit<br/>fake SMTP]
+    end
+    BR[Playwright MCP<br/>headless Chromium]
+  end
+
+  GIT[Gitea<br/>Git server]
+  GW[LiteLLM gateway]
+  SX[SearXNG<br/>web search]
+  CI[CI runner VM<br/>no LAN access]
+  CODER[Coder server]
+
+  AGENT -->|LLM calls, virtual key| GW
+  AGENT -->|clone / push branch| GIT
+  AGENT -->|web search| SX
+  AGENT -->|opens pages, reads console| BR
+  APP --> PG & RD
+  APP -->|SMTP to localhost:1025| MP
+
+  GIT -->|webhook on PR open| CI
+  CI -->|checkout| GIT
+  CI -.->|packages only| Internet((internet))
+
+  AGENT -.->|blocked: LAN, other workspaces,<br/>host ports, Docker socket| X[ ]
+  style X fill:none,stroke:none
+
+  CODER -->|create / stop| WS
+```
+
 Coding agents in the lab work in Coder workspaces: one Docker container per app, created from a Terraform template.
 At first a workspace held the code and an editor, so the agent could write changes but never see them run. Now it can
 bring the app up from nothing, check each component, click through the running frontend and open a pull request

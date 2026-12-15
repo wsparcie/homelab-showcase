@@ -1,5 +1,43 @@
 # AI gateway (LiteLLM)
 
+```mermaid
+flowchart LR
+  subgraph Clients
+    FAM[Family chat UI]
+    IDE[Browser IDE]
+    WS[Coder workspaces]
+    LOOP[Coding loop]
+    AG[Autonomous agent]
+  end
+
+  subgraph GW["LiteLLM gateway (LXC · TCP 4000)"]
+    direction TB
+    KEYS[Virtual keys<br/>budgets · revoke · limits]
+    ROUTER[smart-auto<br/>complexity router]
+    CHAIN[free-auto<br/>fallback chain]
+  end
+
+  subgraph Models
+    CLOUD["Cloud APIs<br/>Claude · DeepSeek"]
+    LOCAL["Ollama VM<br/>local-* (private, free)"]
+    FREE["Free tiers<br/>Gemini · Groq · NIM · OpenRouter"]
+  end
+
+  FAM -->|family key| KEYS
+  IDE -->|IDE key + MCP| KEYS
+  WS -->|coding key| KEYS
+  LOOP -->|loop key| KEYS
+  AG -->|agent key + MCP| KEYS
+
+  KEYS --> ROUTER
+  KEYS --> CHAIN
+  ROUTER -->|COMPLEX tier| CLOUD
+  ROUTER -->|SIMPLE/MEDIUM tier| FREE
+  CHAIN -->|Groq first, 429/5xx → next| FREE
+  KEYS -->|direct alias| CLOUD
+  KEYS -->|local-* alias| LOCAL
+```
+
 All AI clients in the lab use one OpenAI-compatible endpoint: the chat UI the family uses, the browser IDE, Coder
 workspaces, a coding loop and an autonomous agent. The provider keys are stored in one place only.
 

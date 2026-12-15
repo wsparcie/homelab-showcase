@@ -1,5 +1,35 @@
 # Operations: silent failures, nightly off-site backups, pinned images
 
+```mermaid
+flowchart LR
+  subgraph PVE["Proxmox host"]
+    direction TB
+    ZFS["ZFS snapshots<br/>hourly + daily"]
+    VZDUMP["vzdump<br/>daily · keep-last=3"]
+    subgraph MON["Monitoring LXC"]
+      PROM[Prometheus]
+      BB[blackbox exporter<br/>health probes]
+      WD[watchdog · every 5 min]
+    end
+    subgraph CRIT["Critical off-site job (daily 05:30)"]
+      direction LR
+      SNAP[zfs snapshot]-->PGDUMP[pg_dump]-->RESTIC[restic backup]-->PING[healthchecks ping]
+    end
+  end
+
+  APPS["Published apps<br/>(through reverse proxy)"]
+  HC((healthchecks.io<br/>dead-man's switch))
+  OFFSITE["Second site<br/>encrypted restic repo<br/>14d · 8w · 6m"]
+
+  BB -->|probe /health every 1 min| APPS
+  BB --> PROM
+  WD -->|all checks pass → /ping| HC
+  WD -->|any check fails → /fail| HC
+  RESTIC -->|encrypted over WireGuard| OFFSITE
+  ZFS -.->|snapshot paths| RESTIC
+  VZDUMP -.->|local dump, auto-rotate| PVE
+```
+
 The services themselves worked. What I was missing was knowing when something quietly stops working, a backup recent
 enough that I'd lose at most a day of the data that matters, and upgrades that happen only when I decide, not whenever
 a container restarts.
