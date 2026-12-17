@@ -4,6 +4,8 @@ One server at home that runs the household's services and that I also use to try
 This repository is a cleaned-up subset of the real configuration, which lives in a private repo. Addresses, domains and
 names here are placeholders.
 
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/476efed3-869c-4c43-a490-0d353f447b03" />
+
 ## Contents
 
 - [`docs/ai-gateway.md`](docs/ai-gateway.md): all AI clients (chat UI, IDE, coding agents, an autonomous agent) use one
