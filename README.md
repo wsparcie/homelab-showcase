@@ -1,10 +1,6 @@
 # Homelab
 
-One server at home that runs the household's services and that I also use to try out security and AI infrastructure.
-This repository is a cleaned-up subset of the real configuration, which lives in a private repo. Addresses, domains and
-names here are placeholders.
-
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/51a705a0-daa0-4157-9f89-b51b83027be6" />
+<img width="8000" height="4410" alt="homelab-diagram" src="https://github.com/user-attachments/assets/d16a3400-8c33-4943-8e32-d7e3df7b32eb" />
 
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/476efed3-869c-4c43-a490-0d353f447b03" />
 
