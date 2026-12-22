@@ -1,8 +1,12 @@
 # Homelab
 
-<img width="8000" height="4410" alt="homelab-diagram" src="https://github.com/user-attachments/assets/d16a3400-8c33-4943-8e32-d7e3df7b32eb" />
+<img width="8000" height="4410" alt="homelab-diagram" src="https://github.com/user-attachments/assets/335a77f0-9add-4fe2-9e90-3068aa47462f" />
 
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/476efed3-869c-4c43-a490-0d353f447b03" />
+<img width="8000" height="1738" alt="homelab-sec-diagram" src="https://github.com/user-attachments/assets/7b76ff09-3cf9-46bc-aff0-d393d33c7bb2" />
+
+<img width="1920" height="1080" alt="metrics" src="https://github.com/user-attachments/assets/21aeecb1-4f09-46cb-83e8-a3550253bb5d" />
+
+<img width="1920" height="1080" alt="overview" src="https://github.com/user-attachments/assets/476efed3-869c-4c43-a490-0d353f447b03" />
 
 ## Contents
 
