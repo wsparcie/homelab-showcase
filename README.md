@@ -2,7 +2,7 @@
 
 <img width="8000" height="4410" alt="homelab-diagram" src="https://github.com/user-attachments/assets/335a77f0-9add-4fe2-9e90-3068aa47462f" />
 
-<img width="8000" height="1738" alt="homelab-sec-diagram" src="https://github.com/user-attachments/assets/7b76ff09-3cf9-46bc-aff0-d393d33c7bb2" />
+<img width="8000" height="1382" alt="homelab-sec-diagram" src="https://github.com/user-attachments/assets/0ceade9c-8aa4-4bcd-b712-81aa592d10c6" />
 
 <img width="1920" height="1080" alt="metrics" src="https://github.com/user-attachments/assets/21aeecb1-4f09-46cb-83e8-a3550253bb5d" />
 
