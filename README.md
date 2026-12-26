@@ -10,6 +10,7 @@
 
 ## Contents
 
+- [`docs/voice-assistant.md`](docs/voice-assistant.md): a local voice assistant for the household — Home Assistant with DeepSeek-flash, custom functions that query live infrastructure data, local camera vision via qwen2.5-vl:7b (Ollama, no data leaves the network), and printer toner monitoring with push notifications.
 - [`docs/ai-gateway.md`](docs/ai-gateway.md): all AI clients (chat UI, IDE, coding agents, an autonomous agent) use one
   OpenAI-compatible LiteLLM endpoint with per-client keys, monthly budgets, fallback chains, a complexity router and a
   read-only MCP gateway.
