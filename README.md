@@ -37,6 +37,9 @@
   limited to Cloudflare's ranges and the gateway, with disposable test accounts and a budget-capped key.
 - [`docs/ad-lab.md`](docs/ad-lab.md): an isolated Active Directory domain that a Kali VM attacks, with Sysmon, audit
   policy and custom Wazuh rules for Kerberoasting, AS-REP roasting, DCSync, pass-the-hash and privileged group changes.
+- [`docs/game-server-hosting.md`](docs/game-server-hosting.md): hosting a friend's game server in a dedicated LXC with a
+  constrained deploy user (path-exact sudoers, no docker group), hypervisor firewall that blocks all RFC 1918 outbound,
+  hidepid, Wazuh, fail2ban, Trivy and an OpenVAS scan — 0 critical/high findings.
 
 ## Architecture
 
