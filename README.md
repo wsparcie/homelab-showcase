@@ -37,9 +37,9 @@
   limited to Cloudflare's ranges and the gateway, with disposable test accounts and a budget-capped key.
 - [`docs/ad-lab.md`](docs/ad-lab.md): an isolated Active Directory domain that a Kali VM attacks, with Sysmon, audit
   policy and custom Wazuh rules for Kerberoasting, AS-REP roasting, DCSync, pass-the-hash and privileged group changes.
-- [`docs/game-server-hosting.md`](docs/game-server-hosting.md): hosting a friend's game server in a dedicated LXC with a
-  constrained deploy user (path-exact sudoers, no docker group), hypervisor firewall that blocks all RFC 1918 outbound,
-  hidepid, Wazuh, fail2ban, Trivy and an OpenVAS scan — 0 critical/high findings.
+- [`docs/game-server-hosting.md`](docs/game-server-hosting.md): hosting a friend's app in a dedicated unprivileged LXC
+  with a restricted deploy user, a default-drop firewall that blocks all private ranges outbound, Wazuh and Loki, and an
+  honest list of where the security boundary really is and what is still missing.
 
 ## Architecture
 
@@ -79,6 +79,7 @@ flowchart LR
       WS[Workstation VMs<br/>Kasm, Arch]
       KALI[Kali VM]
       GAMES[Game server LXCs<br/>off by default]
+      FRIEND[Friend's app LXC<br/>deploy-only user, egress firewall]
       BK[Host backup jobs<br/>ZFS snapshots · daily vzdump<br/>nightly critical · weekly full]
     end
     subgraph LAB["VLAN Lab (isolated)"]

@@ -1,74 +1,72 @@
-# Hosting a game server for a friend
+# Hosting a friend's game server
 
-A colleague wanted to run their own game server (a Wordle-like word game) and needed a place to host it. Rather than giving them a VM with root access, I spun up a dedicated LXC container with a constrained deploy user, a network firewall, and the same monitoring stack the rest of the lab uses.
+A colleague wanted to run their own game (a word game) and needed a place to host it. Rather than giving them a VM with root, I made a dedicated unprivileged LXC with a restricted deploy user, a default-deny firewall and the same monitoring the rest of the lab gets.
 
 ```mermaid
 flowchart LR
-  CF["Cloudflare edge\nplaysynnamon.com"]
-  TUN["Cloudflare Tunnel\n(inside LXC 550)"]
-  APP["Docker Compose\napp + Postgres + Redis"]
-  WAZUH["Wazuh SIEM\n(VM 800)"]
-  LOKI["Loki\n(CT 600)"]
-
+  CF["Cloudflare edge"]
+  subgraph LXC["Unprivileged LXC · firewall: default drop in and out"]
+    TUN["cloudflared<br/>(container)"]
+    APP["game container<br/>read-only, cap_drop ALL"]
+    DB[("Postgres")]
+    BK["backup job"]
+    TUN --> APP
+    APP --> DB
+    BK --> DB
+  end
   CF <-->|outbound tunnel| TUN
-  TUN --> APP
-  APP -->|logs| LOKI
-  APP -->|events| WAZUH
+  LXC -.->|logs| LOKI["Loki"]
+  LXC -.->|agent| WAZUH["Wazuh SIEM"]
 ```
 
 ## What the friend gets
 
-A `deploy` user that can run exactly these commands via `sudo` — no more:
+A `deploy` user with SSH over Tailscale (key only, no root login, no password auth) and a sudoers file that allows:
 
-```
-docker compose -f /opt/synnamon/deploy/compose.yaml up --build -d
-docker compose -f /opt/synnamon/deploy/compose.yaml down
-docker compose -f /opt/synnamon/deploy/compose.yaml logs -f
-docker compose -f /opt/synnamon/deploy/compose.yaml pull
-docker compose -f /opt/synnamon/deploy/compose.yaml restart
-docker compose -f /opt/synnamon/deploy/compose.yaml ps
-docker ps / logs / inspect / stats
-docker image prune -f
-docker builder prune -f
-```
+- `docker compose -f /opt/synnamon/deploy/compose.yaml` with `up`, `down`, `stop`, `start`, `restart`, `build`, `run`, `pull`, `logs`, `ps`
+- read-only inspection: `docker ps`, `logs`, `inspect`, `stats`, `top`, `diff`, `volume ls`
+- `docker image prune -f`, `docker builder prune -f`, removing one named volume (their database, for resets)
 
-They connect over Tailscale (shared node, Tailscale SSH disabled — key-only). Git operations are their own business; the deploy directory is `chown`-ed to `deploy` so they can `git pull` freely.
+`deploy` is not in the `docker` group, so nothing else talks to the Docker socket. The deploy directory belongs to `deploy` so a plain `git pull` works.
+
+## Where the boundary really is
+
+The sudoers list is a convenience, not the security boundary. The compose file is writable by `deploy`, so with `up` or `run` they can describe any container they like, including one that mounts the LXC's root filesystem. What contains that is everything around it:
+
+- the LXC is **unprivileged**, so root inside it is an ordinary unprivileged user on the host
+- the hypervisor firewall cuts the container off from the rest of the network
+- the container has its own ZFS volume for Docker data, so a runaway build can't fill the host pool
+- Wazuh and Loki see what happens inside
+
+Tightening it further (a root-owned compose file with only the application image changing) is on the list.
 
 ## Network firewall (hypervisor level)
 
-Policy: DROP in, DROP out. Explicit allow-list only.
+Policy is DROP in and DROP out, then an allow-list. Rules are evaluated top to bottom, so order matters.
 
 | Direction | Rule |
 |-----------|------|
-| IN | SSH from management VLANs and Tailscale CGNAT only |
-| IN | Wazuh agent registration port from SIEM |
-| OUT | DNS (53/udp+tcp) |
-| OUT | HTTP/HTTPS to internet |
-| **OUT** | **DROP 10.0.0.0/8 before HTTP/HTTPS** — can't reach internal services |
-| **OUT** | **DROP 192.168.0.0/16, 172.16.0.0/12** |
+| IN | SSH from the management VLANs and the Tailscale range only |
+| OUT | **DROP 10.0.0.0/8, 192.168.0.0/16, 172.16.0.0/12**, placed before the HTTP/HTTPS allow rules |
+| OUT | DROP the Cloudflare addresses that serve my own domains, so the container can't reach my other published apps from the outside either |
+| OUT | DNS, HTTP/HTTPS to the internet |
 | OUT | Tailscale (41641/udp, 3478/tcp) |
-| OUT | Cloudflare Tunnel (7844/udp+tcp) |
+| OUT | Cloudflare Tunnel (QUIC/TCP 7844) |
 
-The key detail: internal RFC 1918 DROP rules come **before** the HTTP/HTTPS ACCEPT rules. Without this ordering, the container could reach Nextcloud, Gitea, and everything else on port 443.
+The Wazuh agent has to reach the SIEM, which sits inside 10.0.0.0/8 and so behind the drop rule. The hypervisor rules can't express an exception above it, so the exception lives inside the container: `iptables` lets only the SIEM's agent ports (1514 and 1515) out, and the rules are saved so they survive a reboot.
 
-## Hardening checklist
+## Hardening that is in place
 
-- **No docker group** — `deploy` user has only the specific `sudo` rules above
-- **hidepid=2** — `/proc` remounted so users can't see each other's processes
-- **no-new-privileges, cap_drop: ALL** in every compose service
-- **Separate ZFS dataset** for `/var/lib/docker` on `hdd-pool` (40 GB) — Docker layer writes don't fill the system pool
-- **Wazuh agent** — connected to the lab SIEM; Docker events forwarded to syslog
-- **promtail** — container logs shipped to Loki
-- **fail2ban** — SSH brute-force protection
-- **SSH hardening** — only ETM MACs (hmac-sha2-{256,512}-etm), no weak algorithms
-- **DNS isolation** — `tailscale set --accept-dns=false`, resolves to 1.1.1.1/8.8.8.8 only; no split-DNS leaking internal names
-- **Weekly Trivy scan** — image CVE scan via cron, results to syslog
-- **OpenVAS scan** — full network scan from the lab scanner confirmed: 0 critical/high findings
+- `/proc` mounted with `hidepid=invisible`, so users don't see each other's processes
+- game container: `read_only`, `cap_drop: ALL`, `no-new-privileges`
+- `/var/lib/docker` on its own 40 GB ZFS volume
+- Wazuh agent and promtail (container logs to Loki) running
+- fail2ban on SSH; SSH is key-only with root login disabled; the allowed MAC list includes the ETM variants plus plain SHA-2
+- Tailscale with `accept-dns=false`, resolver pinned to public DNS, so internal names don't leak in
 
-## What the friend cannot do
+## What I haven't done yet
 
-- Reach any internal service (Nextcloud, Gitea, Grafana, etc.) — firewall drops all RFC 1918 outbound
-- Kill or inspect other users' processes — hidepid=2
-- Escape the compose file path — sudoers whitelist is path-exact
-- Install packages — no sudo for apt/dnf/pip
-- Modify the firewall, Wazuh config, or cron jobs — owned by root
+- A scheduled Trivy scan (the binary is installed, nothing runs it)
+- A vulnerability scan of the host with the lab scanner, with the result written down
+- A root-owned compose file, so the boundary doesn't rest on the LXC alone
+- Pinning the tunnel image to a digest like the rest of the lab (it follows `latest` for now)
