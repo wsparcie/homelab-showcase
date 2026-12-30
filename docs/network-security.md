@@ -121,3 +121,5 @@ Presence is detected by querying CAPsMAN registration tables through mktxp → P
 The config sets `enabled: false` per camera as the persistent default. MQTT retained messages carry the last decision so Frigate picks it up on restart; without the config default, Frigate would revert to on and silently ignore the retained message.
 
 A manual override toggle (`input_boolean`) in the HA NVR dashboard takes absolute priority in the template: `OFF if (force_off or anyone_home or schedule_off) else ON`. Enabling it suppresses detection regardless of presence or schedule until it is turned off.
+
+Turning detection back ON after the last phone leaves Wi-Fi waits 10 minutes (the automation runs in `restart` mode, so a phone coming back cancels the wait). Without this, a brief Wi-Fi drop of every phone at once switched detection on while people were home.
