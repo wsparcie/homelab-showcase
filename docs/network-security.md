@@ -111,3 +111,13 @@ if it doesn't come up.
 Prometheus collects node, cAdvisor, blackbox HTTP/ICMP/DNS, RouterOS (via mktxp), UPS and backup metrics. Loki and Alloy
 handle the logs. Grafana alerts on offline targets, failed checks, old backups and Wi-Fi presence. The monitoring
 container also builds a weekly report and sends it out.
+
+## Presence-aware camera detection
+
+Eight cameras feed a Frigate NVR container (CT 310, no internet, GPU passthrough for object detection). Detection runs only when no family member is home and outside the quiet hours schedule — otherwise recordings continue but the detection pipeline is idle.
+
+Presence is detected by querying CAPsMAN registration tables through mktxp → Prometheus → Home Assistant REST sensors, one per MAC address. The HA automation fires on sensor state changes, time triggers for the schedule boundaries, and whenever Frigate announces itself online over MQTT, so the correct state is restored after any restart.
+
+The config sets `enabled: false` per camera as the persistent default. MQTT retained messages carry the last decision so Frigate picks it up on restart; without the config default, Frigate would revert to on and silently ignore the retained message.
+
+A manual override toggle (`input_boolean`) in the HA NVR dashboard takes absolute priority in the template: `OFF if (force_off or anyone_home or schedule_off) else ON`. Enabling it suppresses detection regardless of presence or schedule until it is turned off.
